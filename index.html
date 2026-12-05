@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>공황일지</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#5a9e8f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="공황일지">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- 아이콘: Lucide (GitHub 오픈소스 아이콘 세트 https://github.com/lucide-icons/lucide) -->
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<style>
+  :root {
+    --bg: #f5f7f6;
+    --card: #ffffff;
+    --text: #2b3330;
+    --muted: #7a8580;
+    --accent: #5a9e8f;
+    --accent-soft: #e3f1ed;
+    --line: #e3e8e6;
+    --done: #f4c96b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    background: var(--accent);
+    color: #fff;
+    padding: 20px 16px;
+    text-align: center;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  header p { margin: 6px 0 0; font-size: 14px; opacity: .9; }
+  main { max-width: 640px; margin: 0 auto; padding: 20px 16px 60px; }
+
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.05);
+    margin-bottom: 16px;
+  }
+  .year-title { display: flex; align-items: center; gap: 8px; font-size: 24px; }
+  .months {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .month-btn {
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 14px;
+    padding: 20px 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    cursor: pointer;
+    position: relative;
+    font-family: inherit;
+  }
+  .month-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .month-btn.current { border: 2px solid var(--accent); color: var(--accent); }
+  .month-btn .cnt {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--muted);
+    margin-top: 4px;
+    min-height: 16px;
+  }
+
+  .hidden { display: none !important; }
+
+  .weekdays, .days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    text-align: center;
+  }
+  .weekdays div { font-size: 13px; color: var(--muted); padding: 6px 0; }
+  .weekdays div:first-child { color: #d96b6b; }
+  .weekdays div:last-child { color: #5b7fd6; }
+  .day {
+    aspect-ratio: 1;
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 10px;
+    font-size: 15px;
+    cursor: pointer;
+    position: relative;
+    font-family: inherit;
+    color: var(--text);
+  }
+  .day:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .day.today { border: 2px solid var(--accent); font-weight: 700; }
+  .day.has-data::after {
+    content: '';
+    position: absolute;
+    bottom: 6px; left: 50%;
+    transform: translateX(-50%);
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .empty { visibility: hidden; }
+
+  .back {
+    border: 1px solid var(--accent);
+    background: #fff;
+    border-radius: 20px;
+    padding: 6px 14px 6px 8px !important;
+    color: var(--accent);
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    margin-bottom: 12px;
+    font-family: inherit;
+  }
+  h2 { margin: 0 0 16px; font-size: 20px; }
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 16px;
+    margin-bottom: 10px;
+    color: var(--accent);
+  }
+  .section-title .num {
+    background: var(--accent);
+    color: #fff;
+    border-radius: 50%;
+    width: 22px; height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+  }
+  input[type=time], input[type=number], textarea {
+    font-family: inherit;
+    font-size: 16px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    width: 100%;
+    background: #fafcfb;
+    color: var(--text);
+  }
+  textarea { min-height: 110px; resize: vertical; }
+  input:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .ex-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--line);
+  }
+  .ex-row:last-child { border-bottom: none; }
+  .ex-row label { flex: 1; font-size: 15px; }
+  .ex-row input { width: 80px; text-align: center; }
+  .ex-row .unit { width: 32px; color: var(--muted); font-size: 14px; }
+  .meal-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+  }
+  .meal-row label { width: 40px; font-size: 15px; font-weight: 500; flex-shrink: 0; }
+  .meal-row input {
+    flex: 1;
+    min-width: 0;
+    font-family: inherit;
+    font-size: 16px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: #fafcfb;
+    color: var(--text);
+  }
+  .snack { flex: 1; display: flex; gap: 8px; min-width: 0; }
+  .meal-row input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+
+  .save {
+    width: 100%;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 700;
+    padding: 15px;
+    border-radius: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-family: inherit;
+  }
+  .save:hover { filter: brightness(.95); }
+  .home {
+    width: 100%;
+    margin-top: 12px;
+    border: 1px solid var(--accent);
+    background: #fff;
+    color: var(--accent);
+    font-size: 16px;
+    font-weight: 500;
+    padding: 13px;
+    border-radius: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-family: inherit;
+  }
+  .home:hover { background: var(--accent-soft); }
+  .toast {
+    position: fixed;
+    bottom: 24px; left: 50%;
+    transform: translateX(-50%);
+    background: #2b3330;
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 24px;
+    font-size: 15px;
+    opacity: 0;
+    transition: opacity .3s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+  .saved-at { text-align: center; color: var(--muted); font-size: 13px; margin-top: 10px; }
+  svg.lucide { width: 20px; height: 20px; }
+  header svg.lucide { width: 28px; height: 28px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1><i data-lucide="heart-pulse"></i>공황일지</h1>
+  <p>오늘의 나를 천천히 기록해요</p>
+</header>
+
+<main>
+  <!-- 1단계: 월 목록 -->
+  <section id="view-months">
+    <div id="years"></div>
+  </section>
+
+  <!-- 2단계: 달력 -->
+  <section id="view-calendar" class="hidden">
+    <button class="back" onclick="showView('months')"><i data-lucide="chevron-left"></i><span id="back-year">연도 목록</span></button>
+    <div class="card">
+      <h2 id="cal-title"></h2>
+      <div class="weekdays">
+        <div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div>
+      </div>
+      <div class="days" id="days"></div>
+    </div>
+    <button class="home" onclick="showView('months')"><i data-lucide="house"></i>처음으로 돌아가기</button>
+  </section>
+
+  <!-- 3단계: 하루 기록 -->
+  <section id="view-day" class="hidden">
+    <button class="back" onclick="showView('calendar')"><i data-lucide="chevron-left"></i>뒤로가기</button>
+    <h2 id="day-title"></h2>
+
+    <div class="card">
+      <div class="section-title"><span class="num">1</span><i data-lucide="sunrise"></i>오늘 기상시간</div>
+      <input type="time" id="f-wake">
+    </div>
+
+    <div class="card">
+      <div class="section-title"><span class="num">2</span><i data-lucide="moon"></i>취침시간</div>
+      <input type="time" id="f-sleep">
+    </div>
+
+    <div class="card">
+      <div class="section-title"><span class="num">3</span><i data-lucide="notebook-pen"></i>오늘 증상</div>
+      <textarea id="f-symptom" placeholder="예) 오후 3시쯤 가슴 두근거림, 10분 정도 지속..."></textarea>
+    </div>
+
+    <div class="card">
+      <div class="section-title"><span class="num">4</span><i data-lucide="message-circle"></i>증상이 일어날 때 생각</div>
+      <textarea id="f-thought" placeholder="예) 이러다 쓰러질 것 같다는 생각이 들었다..."></textarea>
+    </div>
+
+    <div class="card">
+      <div class="section-title"><span class="num">5</span><i data-lucide="dumbbell"></i>운동</div>
+      <div class="ex-row">
+        <label>1) 빨리 걷기</label>
+        <input type="number" id="f-walk" min="0" inputmode="numeric">
+        <span class="unit">분</span>
+      </div>
+      <div class="ex-row">
+        <label>2) 스쿼트 1세트 10개</label>
+        <input type="number" id="f-squat" min="0" inputmode="numeric">
+        <span class="unit">세트</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title"><span class="num">6</span><i data-lucide="utensils"></i>식단</div>
+      <div class="meal-row"><label>조식</label><input type="text" id="f-breakfast" placeholder="아침에 먹은 것"></div>
+      <div class="meal-row"><label>중식</label><input type="text" id="f-lunch" placeholder="점심에 먹은 것"></div>
+      <div class="meal-row"><label>석식</label><input type="text" id="f-dinner" placeholder="저녁에 먹은 것"></div>
+      <div class="meal-row"><label>간식</label>
+        <div class="snack">
+          <input type="text" id="f-snack-am" placeholder="오전">
+          <input type="text" id="f-snack-pm" placeholder="오후">
+        </div>
+      </div>
+    </div>
+
+    <button class="save" onclick="saveDay()"><i data-lucide="save"></i>저장</button>
+    <div class="saved-at" id="saved-at"></div>
+    <button class="home" onclick="showView('months')"><i data-lucide="house"></i>처음으로 돌아가기</button>
+  </section>
+</main>
+
+<div class="toast" id="toast">저장되었습니다</div>
+
+<script>
+  const STORE_KEY = 'panic-diary-v1';
+  let cur = { y: 2026, m: 12, d: null };
+
+  function loadAll() {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; }
+    catch (e) { return {}; }
+  }
+  function saveAll(data) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); return true; }
+    catch (e) { return false; }
+  }
+  const key = (y, m, d) => `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+
+  function showView(name) {
+    ['months','calendar','day'].forEach(v =>
+      document.getElementById('view-' + v).classList.toggle('hidden', v !== name));
+    if (name === 'calendar') renderCalendar();
+    if (name === 'months') renderMonths();
+    window.scrollTo(0, 0);
+  }
+
+  const YEARS = [2026, 2027];
+
+  function renderMonths() {
+    const data = loadAll();
+    const now = new Date();
+    const wrap = document.getElementById('years');
+    wrap.innerHTML = '';
+    for (const y of YEARS) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `<h2 class="year-title"><i data-lucide="calendar-days"></i>${y}년</h2><div class="months"></div>`;
+      wrap.appendChild(card);
+      const box = card.querySelector('.months');
+    for (let m = 1; m <= 12; m++) {
+      const prefix = `${y}-${String(m).padStart(2,'0')}-`;
+      const n = Object.keys(data).filter(k => k.startsWith(prefix)).length;
+      const b = document.createElement('button');
+      b.className = 'month-btn';
+      if (now.getFullYear() === y && now.getMonth() + 1 === m) b.classList.add('current');
+      b.innerHTML = `${m}월<span class="cnt">${n ? n + '일 기록' : ''}</span>`;
+      b.onclick = () => openMonth(y, m);
+      box.appendChild(b);
+    }
+    }
+    if (window.lucide) lucide.createIcons();
+  }
+
+  function openMonth(y, m) {
+    cur.y = y; cur.m = m;
+    document.getElementById('back-year').textContent = '뒤로가기';
+    showView('calendar');
+  }
+
+  function renderCalendar() {
+    const { y, m } = cur;
+    document.getElementById('cal-title').textContent = `${y}년 ${m}월`;
+    const first = new Date(y, m - 1, 1).getDay();
+    const last = new Date(y, m, 0).getDate();
+    const data = loadAll();
+    const now = new Date();
+    const box = document.getElementById('days');
+    box.innerHTML = '';
+    for (let i = 0; i < first; i++) {
+      const e = document.createElement('div'); e.className = 'empty'; box.appendChild(e);
+    }
+    for (let d = 1; d <= last; d++) {
+      const b = document.createElement('button');
+      b.className = 'day';
+      b.textContent = d;
+      if (data[key(y, m, d)]) b.classList.add('has-data');
+      if (now.getFullYear() === y && now.getMonth() + 1 === m && now.getDate() === d) b.classList.add('today');
+      b.onclick = () => openDay(d);
+      box.appendChild(b);
+    }
+  }
+
+  function openDay(d) {
+    cur.d = d;
+    const days = ['일','월','화','수','목','금','토'];
+    const wd = days[new Date(cur.y, cur.m - 1, d).getDay()];
+    document.getElementById('day-title').textContent = `${cur.y}년 ${cur.m}월 ${d}일 (${wd})`;
+    const rec = loadAll()[key(cur.y, cur.m, d)] || {};
+    document.getElementById('f-wake').value = rec.wake || '';
+    document.getElementById('f-symptom').value = rec.symptom || '';
+    document.getElementById('f-walk').value = rec.walk ?? '';
+    document.getElementById('f-squat').value = rec.squat ?? '';
+    document.getElementById('f-sleep').value = rec.sleep || '';
+    document.getElementById('f-thought').value = rec.thought || '';
+    document.getElementById('f-breakfast').value = rec.breakfast || '';
+    document.getElementById('f-lunch').value = rec.lunch || '';
+    document.getElementById('f-dinner').value = rec.dinner || '';
+    document.getElementById('f-snack-am').value = rec.snackAm || '';
+    document.getElementById('f-snack-pm').value = rec.snackPm || '';
+    document.getElementById('saved-at').textContent = rec.savedAt ? `마지막 저장: ${rec.savedAt}` : '';
+    showView('day');
+  }
+
+  function saveDay() {
+    const data = loadAll();
+    const rec = {
+      wake: document.getElementById('f-wake').value,
+      symptom: document.getElementById('f-symptom').value.trim(),
+      walk: document.getElementById('f-walk').value,
+      squat: document.getElementById('f-squat').value,
+      sleep: document.getElementById('f-sleep').value,
+      thought: document.getElementById('f-thought').value.trim(),
+      breakfast: document.getElementById('f-breakfast').value.trim(),
+      lunch: document.getElementById('f-lunch').value.trim(),
+      dinner: document.getElementById('f-dinner').value.trim(),
+      snackAm: document.getElementById('f-snack-am').value.trim(),
+      snackPm: document.getElementById('f-snack-pm').value.trim(),
+      savedAt: new Date().toLocaleString('ko-KR')
+    };
+    const k = key(cur.y, cur.m, cur.d);
+    const filled = ['wake','sleep','symptom','thought','walk','squat','breakfast','lunch','dinner','snackAm','snackPm'].some(f => rec[f]);
+    if (!filled) delete data[k];
+    else data[k] = rec;
+    const ok = saveAll(data);
+    document.getElementById('saved-at').textContent = ok && data[k] ? `마지막 저장: ${rec.savedAt}` : '';
+    toast(ok ? '저장되었습니다' : '저장에 실패했어요');
+  }
+
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  renderMonths();
+  if (window.lucide) lucide.createIcons();
+
+  // 휴대폰 앱(PWA)으로 쓸 수 있도록 서비스워커 등록
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+  // 브라우저가 저장 공간을 함부로 지우지 않도록 요청
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+</script>
+</body>
+</html>
